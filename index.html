@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zawra Zone | Powered by Bidrohi Games</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+        
+        :root { --neon-cyan: #00f2ff; --neon-purple: #7000ff; --bg-dark: #020205; }
+        body { background: var(--bg-dark); color: #ffffff; font-family: 'Rajdhani', sans-serif; overflow-x: hidden; }
+        .gaming-font { font-family: 'Orbitron', sans-serif; }
+        
+        /* Premium Logo 'Z' */
+        .z-logo {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, #00f2ff, #7000ff);
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 10px; font-family: 'Orbitron'; font-weight: 900;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* --- Dynamic Slider Style --- */
+        .slider-wrapper { display: flex; justify-content: center; padding: 15px 0; }
+        .battle-slot {
+            width: 85%; height: 120px;
+            background: #000;
+            border: 1px solid rgba(112, 0, 255, 0.4);
+            border-radius: 20px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 0 20px rgba(112, 0, 255, 0.2);
+        }
+        .slide {
+            position: absolute; inset: 0; opacity: 0;
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+            transform: scale(1.1);
+        }
+        .slide.active { opacity: 1; transform: scale(1); }
+
+        /* Game Frame Overlay (Back Button) */
+        #game-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 1000; display: none;
+        }
+        .back-btn {
+            position: fixed; top: 15px; left: 15px; z-index: 1001;
+            background: rgba(255,255,255,0.1); backdrop-blur-md;
+            color: white; border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 15px; border-radius: 12px; font-weight: bold; font-size: 12px;
+        }
+
+        .content-area { transition: max-height 0.4s ease-in-out, opacity 0.3s; overflow: hidden; }
+        .is-closed { max-height: 0 !important; opacity: 0; }
+
+        .game-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 18px; transition: 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-overlay">
+        <button onclick="closeGame()" class="back-btn gaming-font tracking-tighter">⬅ EXIT GAME</button>
+        <iframe id="game-frame" src="" class="w-full h-full border-none"></iframe>
+    </div>
+
+    <div id="custom-alert" class="gaming-font text-[10px] tracking-widest text-cyan-400 fixed bottom-[-100px] left-1/2 -translate-x-1/2 bg-black border border-cyan-500 p-3 rounded-lg z-[1000] transition-all">SYSTEM SECURED</div>
+
+    <div class="bg-black/80 backdrop-blur-md h-8 flex items-center overflow-hidden border-b border-white/5 sticky top-0 z-[110]">
+        <div id="admin-notice" class="whitespace-nowrap animate-[marquee_30s_linear_infinite] text-[10px] font-bold text-gray-400 uppercase tracking-[4px]">
+            LOADING LATEST INTEL FROM ZAWRA BHAI...
+        </div>
+    </div>
+
+    <nav class="p-4 flex justify-between items-center sticky top-8 z-[100] bg-black/40 backdrop-blur-lg border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div class="z-logo text-white">Z</div>
+            <div>
+                <h1 class="text-xl font-black gaming-font italic leading-none tracking-tighter">ZAWRA ZONE</h1>
+                <p class="text-[8px] font-bold text-cyan-500 tracking-[3px] uppercase mt-1">Bidrohi Games</p>
+            </div>
+        </div>
+        <div id="user-area">
+            <button onclick="toggleModal()" class="bg-white text-black text-[10px] px-4 py-1.5 rounded-full font-black">LOGIN</button>
+        </div>
+    </nav>
+
+    <div class="slider-wrapper">
+        <div class="battle-slot" id="main-slider">
+            <div class="absolute inset-0 flex items-center justify-center">
+                <h2 class="text-xl font-black gaming-font italic text-cyan-400 animate-pulse">BATTLE ARENA</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-5 space-y-8 pb-10">
+        <section>
+            <div onclick="toggleSec('trending')" class="flex items-center gap-3 cursor-pointer group">
+                <span class="text-xl">⚡</span>
+                <h3 class="text-md font-black gaming-font tracking-widest uppercase">Trending</h3>
+                <div class="flex-grow h-[1px] bg-gradient-to-r from-cyan-500/30 to-transparent"></div>
+            </div>
+            <div id="trending-grid" class="content-area grid grid-cols-2 md:grid-cols-4 gap-4 mt-5"></div>
+        </section>
+
+        <section>
+            <div onclick="toggleSec('mojar')" class="flex items-center gap-3 cursor-pointer group text-yellow-400">
+                <span class="text-xl">💎</span>
+                <h3 class="text-md font-black gaming-font tracking-widest uppercase">Mojar Games</h3>
+                <div class="flex-grow h-[1px] bg-gradient-to-r from-yellow-400/30 to-transparent"></div>
+            </div>
+            <div id="mojar-grid" class="content-area grid grid-cols-2 md:grid-cols-4 gap-4 mt-5"></div>
+        </section>
+
+        <section>
+            <div onclick="toggleSec('all')" class="flex items-center gap-3 cursor-pointer group text-purple-400">
+                <span class="text-xl">🎮</span>
+                <h3 class="text-md font-black gaming-font tracking-widest uppercase">All Battles</h3>
+                <div class="flex-grow h-[1px] bg-gradient-to-r from-purple-400/30 to-transparent"></div>
+            </div>
+            <div id="all-grid" class="content-area grid grid-cols-2 md:grid-cols-4 gap-4 mt-5"></div>
+        </section>
+
+        <section class="mt-10 p-6 bg-white/5 rounded-3xl border border-white/5 text-center">
+            <p id="about-content" class="text-[10px] text-gray-500 italic tracking-widest uppercase">Protocol: Zawra Zone Hub</p>
+        </section>
+    </div>
+
+    <div id="authModal" class="fixed inset-0 z-[200] hidden items-center justify-center p-6 bg-black/95 backdrop-blur-xl">
+        <div class="w-full max-w-sm p-8 rounded-[2.5rem] bg-[#050505] border border-cyan-500/20 shadow-2xl">
+            <h2 class="text-xl font-black gaming-font mb-6 text-cyan-400 italic">ACCESS KEY</h2>
+            <input type="email" id="email" placeholder="EMAIL" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl mb-4 text-xs">
+            <input type="password" id="pass" placeholder="PASS" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl mb-6 text-xs">
+            <button onclick="authRun('login')" class="w-full bg-cyan-600 py-4 rounded-2xl font-black text-xs text-white">INITIALIZE</button>
+            <button onclick="toggleModal()" class="w-full mt-4 text-[9px] text-gray-500 uppercase">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBZR2QRof05urBBn1yFIZ5G20aoBKm0KFg",
+            authDomain: "es-battel.firebaseapp.com",
+            projectId: "es-battel",
+            databaseURL: "https://es-battel-default-rtdb.firebaseio.com",
+            storageBucket: "es-battel.firebasestorage.app",
+            messagingSenderId: "629464601250",
+            appId: "1:629464601250:web:097c697edc1d37d1e37dfb"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Game Handling Functions
+        function play(link) {
+            document.getElementById('game-frame').src = link;
+            document.getElementById('game-overlay').style.display = 'block';
+        }
+        function closeGame() {
+            document.getElementById('game-overlay').style.display = 'none';
+            document.getElementById('game-frame').src = "";
+        }
+
+        function toggleSec(id) { document.getElementById(id + '-grid').classList.toggle('is-closed'); }
+        function toggleModal() { document.getElementById('authModal').classList.toggle('hidden'); document.getElementById('authModal').classList.toggle('flex'); }
+
+        let currentS = 0;
+        function loadPortal() {
+            // Slider Logic
+            db.collection("slider").onSnapshot(snap => {
+                const sCont = document.getElementById('main-slider');
+                sCont.innerHTML = "";
+                let slides = [];
+                snap.forEach(doc => slides.push(doc.data()));
+                
+                if(slides.length === 0) {
+                    sCont.innerHTML = `<div class="absolute inset-0 flex items-center justify-center"><h2 class="text-xl font-black gaming-font italic text-cyan-400">BATTLE ARENA</h2></div>`;
+                    return;
+                }
+
+                slides.forEach((s, i) => {
+                    sCont.innerHTML += `
+                        <div onclick="play('${s.link}')" class="slide ${i === 0 ? 'active' : ''} cursor-pointer">
+                            <img src="${s.image}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
+                                <span class="text-[10px] font-black gaming-font text-cyan-400 tracking-tighter uppercase">Featured Battle</span>
+                            </div>
+                        </div>`;
+                });
+
+                if(slides.length > 1) {
+                    setInterval(() => {
+                        const allSlides = document.querySelectorAll('.slide');
+                        if(!allSlides.length) return;
+                        allSlides[currentS].classList.remove('active');
+                        currentS = (currentS + 1) % allSlides.length;
+                        allSlides[currentS].classList.add('active');
+                    }, 2000);
+                }
+            });
+
+            // Games Logic
+            db.collection("games").orderBy("priority", "desc").onSnapshot(snap => {
+                const tr = document.getElementById('trending-grid');
+                const mo = document.getElementById('mojar-grid');
+                const al = document.getElementById('all-grid');
+                tr.innerHTML = ""; mo.innerHTML = ""; al.innerHTML = "";
+                snap.forEach(doc => {
+                    const g = doc.data();
+                    const card = `
+                        <div class="game-card p-2">
+                            <img src="${g.image}" class="w-full h-24 object-cover rounded-xl mb-3">
+                            <h4 class="text-[10px] font-bold truncate px-1 text-gray-200 uppercase">${g.title}</h4>
+                            <button onclick="play('${g.link}')" class="w-full mt-2 bg-white text-black text-[9px] font-black py-2 rounded-lg uppercase">Play</button>
+                        </div>`;
+                    if(g.category === 'trending') tr.innerHTML += card;
+                    else if(g.category === 'mojar') mo.innerHTML += card;
+                    al.innerHTML += card;
+                });
+            });
+
+            // Settings
+            db.collection("settings").doc("portal_data").onSnapshot(doc => {
+                if(doc.exists) {
+                    document.getElementById('admin-notice').innerText = doc.data().notice;
+                    document.getElementById('about-content').innerText = doc.data().about;
+                }
+            });
+        }
+
+        function authRun(t) {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('pass').value;
+            auth.signInWithEmailAndPassword(e, p).then(()=>location.reload());
+        }
+
+        auth.onAuthStateChanged(user => {
+            if(user) document.getElementById('user-area').innerHTML = `<span class="text-[9px] font-bold text-cyan-400">${user.email.split('@')[0].toUpperCase()}</span>`;
+        });
+
+        loadPortal();
+    </script>
+    <style> @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } } </style>
+</body>
+</html>
